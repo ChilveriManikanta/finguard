@@ -1,0 +1,17 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy[asyncio]>=2.0
+aiosqlite>=0.20
+asyncpg>=0.29
+pyjwt>=2.8
+pydantic>=2.7
+httpx>=0.27
+# ML / XAI (shared with ../ml)
+numpy
+pandas
+scipy
+scikit-learn>=1.4
+xgboost>=2.0
+shap>=0.45
+lime>=0.2
+joblib

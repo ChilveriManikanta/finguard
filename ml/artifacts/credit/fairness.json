@@ -1,0 +1,52 @@
+{
+  "groups": [
+    {
+      "group": "18-29",
+      "n": 1803,
+      "base_rate": 0.12590127565169162,
+      "flag_rate": 0.16139767054908485,
+      "tpr": 0.5330396475770925,
+      "fpr": 0.10786802030456853,
+      "precision": 0.41580756013745707,
+      "auc": 0.8320107225116838
+    },
+    {
+      "group": "30-44",
+      "n": 7865,
+      "base_rate": 0.09815638906547998,
+      "flag_rate": 0.12841703750794659,
+      "tpr": 0.533678756476684,
+      "fpr": 0.0843084731425349,
+      "precision": 0.4079207920792079,
+      "auc": 0.841017269452697
+    },
+    {
+      "group": "45-59",
+      "n": 10681,
+      "base_rate": 0.06787753955622133,
+      "flag_rate": 0.08519801516711918,
+      "tpr": 0.4675862068965517,
+      "fpr": 0.057352350341502614,
+      "precision": 0.37252747252747254,
+      "auc": 0.8502388440171236
+    },
+    {
+      "group": "60+",
+      "n": 9651,
+      "base_rate": 0.029116153766449073,
+      "flag_rate": 0.027043829654958034,
+      "tpr": 0.34519572953736655,
+      "fpr": 0.017502668089647812,
+      "precision": 0.3716475095785441,
+      "auc": 0.8495594328837776
+    }
+  ],
+  "summary": {
+    "demographic_parity_diff": 0.13435384089412683,
+    "disparate_impact_ratio": 0.16756022291370906,
+    "equal_opportunity_diff": 0.1884830269393174,
+    "fpr_diff": 0.09036535221492072,
+    "threshold": 0.2143670839978695,
+    "note": "Age is a model feature. Differences in flag rate partly reflect genuine base-rate differences; review equal-opportunity and FPR gaps before any production use."
+  }
+}

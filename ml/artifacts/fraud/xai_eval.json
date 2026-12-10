@@ -1,0 +1,114 @@
+{
+  "task": "fraud",
+  "n_cases": 120,
+  "global_importance": [
+    {
+      "feature": "orig_balance_error",
+      "label": "Sender ledger mismatch",
+      "importance": 3.7690652906894684
+    },
+    {
+      "feature": "oldbalanceDest",
+      "label": "Recipient balance (before)",
+      "importance": 1.069790605790913
+    },
+    {
+      "feature": "amount_to_balance_orig",
+      "label": "Amount \u00f7 sender balance",
+      "importance": 0.9742621058694397
+    },
+    {
+      "feature": "newbalanceOrig",
+      "label": "Sender balance (after)",
+      "importance": 0.8542589943607648
+    },
+    {
+      "feature": "orig_balance_delta",
+      "label": "Sender balance change",
+      "importance": 0.5182030481155961
+    },
+    {
+      "feature": "oldbalanceOrg",
+      "label": "Sender balance (before)",
+      "importance": 0.473242514156426
+    },
+    {
+      "feature": "hour_of_day",
+      "label": "Hour of day",
+      "importance": 0.4319553823983297
+    },
+    {
+      "feature": "newbalanceDest",
+      "label": "Recipient balance (after)",
+      "importance": 0.3052018148563802
+    },
+    {
+      "feature": "dest_balance_delta",
+      "label": "Recipient balance change",
+      "importance": 0.28157260443021853
+    },
+    {
+      "feature": "amount",
+      "label": "Amount",
+      "importance": 0.24718350779032336
+    },
+    {
+      "feature": "type_transfer",
+      "label": "Type = TRANSFER",
+      "importance": 0.1298624566011131
+    },
+    {
+      "feature": "dest_balance_error",
+      "label": "Recipient ledger mismatch",
+      "importance": 0.10497069463692606
+    }
+  ],
+  "agreement": {
+    "spearman": 0.07972027972027974,
+    "top_k_overlap": 0.3277777777777777,
+    "sign_agreement": 0.6916666666666667
+  },
+  "agreement_spearman_std": 0.26577014847906266,
+  "fidelity": {
+    "k": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "mean_probability": {
+      "shap": [
+        0.5081628634782012,
+        0.09544041928246354,
+        0.007082914332175013,
+        0.007392842388283801,
+        0.0005507340890602563,
+        7.539258571872172e-05
+      ],
+      "lime": [
+        0.5081628634782012,
+        0.4943055598232021,
+        0.44986894277146994,
+        0.3769029003890959,
+        0.3460633554850991,
+        0.2500045150085185
+      ],
+      "random": [
+        0.5081628634782012,
+        0.4742585522904515,
+        0.4549995447279855,
+        0.40844801893742044,
+        0.36927253088219675,
+        0.32630702340696777
+      ]
+    },
+    "mean_drop_at_k3": {
+      "shap": 0.5007700210899174,
+      "lime": 0.13125996308910526,
+      "random": 0.09971484454078072
+    },
+    "note": "Top-k features (by each method's ranking) are replaced by training medians; a faithful method produces a faster probability drop than a random ranking."
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "task": "credit",
+  "n_cases": 120,
+  "global_importance": [
+    {
+      "feature": "utilization",
+      "label": "Credit utilisation",
+      "importance": 0.9261004647196969
+    },
+    {
+      "feature": "late_30_59",
+      "label": "Times 30\u201359 days late",
+      "importance": 0.3860455298771461
+    },
+    {
+      "feature": "late_90",
+      "label": "Times 90+ days late",
+      "importance": 0.3368169597784678
+    },
+    {
+      "feature": "age",
+      "label": "Age",
+      "importance": 0.26777952089242174
+    },
+    {
+      "feature": "debt_ratio",
+      "label": "Debt ratio",
+      "importance": 0.20612643004988787
+    },
+    {
+      "feature": "open_lines",
+      "label": "Open credit lines",
+      "importance": 0.18427969389967622
+    },
+    {
+      "feature": "income",
+      "label": "Monthly income",
+      "importance": 0.17052851718320744
+    },
+    {
+      "feature": "late_60_89",
+      "label": "Times 60\u201389 days late",
+      "importance": 0.16464011287440855
+    },
+    {
+      "feature": "real_estate_loans",
+      "label": "Real-estate loans",
+      "importance": 0.12033784955080289
+    },
+    {
+      "feature": "dependents",
+      "label": "Dependents",
+      "importance": 0.04581276402648655
+    }
+  ],
+  "agreement": {
+    "spearman": 0.5106060606060605,
+    "top_k_overlap": 0.5138888888888888,
+    "sign_agreement": 0.925
+  },
+  "agreement_spearman_std": 0.25249323029289406,
+  "fidelity": {
+    "k": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "mean_probability": {
+      "shap": [
+        0.48434626155455285,
+        0.33837747131474316,
+        0.26352892983704806,
+        0.23535930551588535,
+        0.2041382052625219,
+        0.18464818236728509
+      ],
+      "lime": [
+        0.48434626155455285,
+        0.43933009014387303,
+        0.30332237764960157,
+        0.2516159967635758,
+        0.2160508891916834,
+        0.21718758853773276
+      ],
+      "random": [
+        0.48434626155455285,
+        0.4596087931810568,
+        0.4283859120720687,
+        0.4085098947126729,
+        0.3760133358843935,
+        0.3531850612722337
+      ]
+    },
+    "mean_drop_at_k3": {
+      "shap": 0.2489869560386675,
+      "lime": 0.23273026479097703,
+      "random": 0.07583636684187994
+    },
+    "note": "Top-k features (by each method's ranking) are replaced by training medians; a faithful method produces a faster probability drop than a random ranking."
+  }
+}
