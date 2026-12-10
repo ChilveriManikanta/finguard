@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: finguard-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: FINGUARD_ENV
+        value: production
+      - key: FINGUARD_SECRET
+        generateValue: true
+      - key: FINGUARD_ANALYST_PASSWORD
+        sync: false
+      - key: FINGUARD_CORS
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: finguard-db
+          property: connectionString
+
+  - type: web
+    name: finguard-web
+    runtime: static
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+
+databases:
+  - name: finguard-db
+    plan: free
+    databaseName: finguard
+    user: finguard
