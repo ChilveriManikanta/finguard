@@ -1,7 +1,14 @@
 from __future__ import annotations
 import json
+import sys
 import threading
+from pathlib import Path
 import joblib
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
 from ml.common import ARTIFACTS
 from ml.xai import XAIEngine
 
