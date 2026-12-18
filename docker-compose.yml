@@ -1,10 +1,10 @@
-# PostgreSQL for FinGuard.  docker compose up -d db
+# Local-only PostgreSQL for FinGuard.  docker compose up -d db
 # Then: export DATABASE_URL=postgresql+asyncpg://finguard:finguard@localhost:5432/finguard
 services:
   db:
     image: postgres:16-alpine
     environment: { POSTGRES_USER: finguard, POSTGRES_PASSWORD: finguard, POSTGRES_DB: finguard }
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
