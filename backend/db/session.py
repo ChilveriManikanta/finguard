@@ -3,6 +3,7 @@
    sqlite+aiosqlite:///./finguard.db                                (default local fallback)"""
 from __future__ import annotations
 import hashlib, hmac, os, secrets
+from app.config import ADMIN_PASSWORD, ANALYST_PASSWORD, APP_ENV
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from .models import Base, User
@@ -42,8 +43,24 @@ async def init_db() -> None:
         if (await s.execute(select(User).limit(1))).first() is None:
             s.add_all([
                 User(username="analyst", full_name="Demo Analyst", role="analyst",
-                     password_hash=hash_password(os.getenv("FINGUARD_ANALYST_PASSWORD", "analyst123"))),
+                     password_hash=hash_password(ANALYST_PASSWORD)),
                 User(username="admin", full_name="Demo Admin", role="admin",
-                     password_hash=hash_password(os.getenv("FINGUARD_ADMIN_PASSWORD", "admin123"))),
+                     password_hash=hash_password(ADMIN_PASSWORD)),
             ])
             await s.commit()
+        elif APP_ENV == "production":
+            users = (await s.execute(
+                select(User).where(User.username.in_(("analyst", "admin")))
+            )).scalars().all()
+            defaults = {
+                "analyst": ("analyst123", ANALYST_PASSWORD),
+                "admin": ("admin123", ADMIN_PASSWORD),
+            }
+            rotated = False
+            for user in users:
+                default_password, configured_password = defaults[user.username]
+                if verify_password(default_password, user.password_hash):
+                    user.password_hash = hash_password(configured_password)
+                    rotated = True
+            if rotated:
+                await s.commit()
