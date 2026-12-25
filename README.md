@@ -2,6 +2,13 @@
 
 Review a past transaction or estimate a credit score using the two trained XGBoost models included in this project.
 
+| To do this | Start here |
+|---|---|
+| Run a quick check offline | Download the project ZIP, extract it and open **FinGuard.html**. |
+| Try the institution review queue | On Windows run **Start-Review.cmd**. The first run downloads packages for a local Python environment. See the [pilot guide](institution/README.md) for all platforms. |
+| Explore SHAP, LIME, charts and full inputs | Follow the [analyst workspace instructions](#analyst-workspace). |
+| Connect an internal test system | Read the [review API contract](institution/README.md#api-contract). |
+
 ## Start here
 
 **Open FinGuard.html in Chrome, Edge, Firefox or Safari.** If you received a ZIP file, extract it first. Use a browser with JavaScript enabled. All calculations in this edition run on your computer. No login, dataset, package installation, internet access or training run is required.
@@ -11,6 +18,8 @@ Review a past transaction or estimate a credit score using the two trained XGBoo
 3. Enter the main fields, check the displayed assumptions and open the optional section to change them. Use consistent units throughout. The models do no currency conversion.
 4. Submit the form to see a risk band and three influential factors. Expand **See inputs and thresholds** to check how FinGuard arrived at the result.
 5. **Save to history** keeps a check in the current tab until you reload or leave the page. Click **History** to revisit a saved case. Unsaved changes clear the previous estimate.
+
+Select **Explore all factors** to inspect the direction, magnitude and assumptions behind every contribution. **Compare changes** pins one result. Edit a field and run a second check to see the score and probability differences. **Print report** opens the print dialog with the explanation expanded. **Export case** downloads the input record for manual import into the pilot queue. That file contains the entered amounts and should be treated as sensitive.
 
 Use fictional or de-identified examples. FinGuard is a research project. A score cannot verify a payment, approve a loan or replace a credit bureau report.
 
@@ -70,7 +79,7 @@ The separate authenticated FastAPI service accepts the same requests with an opt
 
 The React and FastAPI workspace adds persistent history, CSV export, the detailed forms, dashboard, SHAP and LIME comparisons, and credit scenarios. The original trained bundles and the training code remain in `ml/`. Only load trusted joblib files. Full-stack dependencies are listed in `backend/requirements.txt` and `frontend/package-lock.json`.
 
-In a virtual Python environment, run the API from the project root.
+Use Python 3.12 for the full analyst stack. The project pins the XGBoost and scikit-learn versions recorded inside the saved models. In a virtual Python environment, run the API from the project root.
 
 ```sh
 python -m pip install -r backend/requirements.txt
@@ -100,6 +109,8 @@ From the project root, run the local checks with Python. The optional second tes
 python -m unittest discover -s tests -v
 node tests/test_offline.mjs
 ```
+
+For a reproducible comparison across the original XGBoost models, portable Python scoring and the browser model code, install the full analyst dependencies and run `python tests/check_parity.py`. It compares 60 generated credit cases and 60 transactions. This is an implementation consistency test.
 
 The optional authenticated integration test uses the full Python dependencies and a temporary SQLite database. Run `python backend/test_api.py` with development settings.
 

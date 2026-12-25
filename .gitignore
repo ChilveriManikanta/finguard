@@ -16,3 +16,6 @@ ml/data/processed/
 .finguard-pilot/
 *.credentials.json
 *.bundle
+
+.venv-review/
+FinGuard-*-????????.json
