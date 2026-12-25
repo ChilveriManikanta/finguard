@@ -13,8 +13,8 @@ router = APIRouter(tags=["meta"])
 async def health(s: AsyncSession = Depends(get_session)):
     try:
         await s.execute(text("SELECT 1")); db = "ok"
-    except Exception as e:  # pragma: no cover
-        db = f"error: {e}"
+    except Exception:  # pragma: no cover
+        db = "unavailable"
     return {"status": "ok" if db == "ok" else "degraded", "db": db, "database": DATABASE_URL.split(":")[0],
             "models": {"fraud": store.ready("fraud"), "credit": store.ready("credit")},
             "version": (store.bundles.get("fraud") or store.bundles.get("credit") or {}).get("version")}

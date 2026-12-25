@@ -40,7 +40,7 @@ class Prediction(Base):
     threshold: Mapped[float] = mapped_column(Float)
     model_version: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
-    user: Mapped["User | None"] = relationship()
+    user: Mapped["User | None"] = relationship(lazy="selectin")
     explanations: Mapped[list["Explanation"]] = relationship(back_populates="prediction", cascade="all, delete-orphan")
 
 

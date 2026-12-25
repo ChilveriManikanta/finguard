@@ -38,7 +38,7 @@ async def explain(body: ExplanationIn, request: Request, user: User = Depends(cu
     pred = None
     if body.prediction_id is not None:
         pred = await s.get(Prediction, body.prediction_id)
-        if not pred:
+        if not pred or (user.role != "admin" and pred.user_id != user.id):
             raise HTTPException(404, "Prediction not found")
         kind, inputs = pred.kind, pred.inputs
         rows = (await s.execute(select(Explanation).where(Explanation.prediction_id == pred.id))).scalars().all()

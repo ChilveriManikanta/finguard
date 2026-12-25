@@ -18,10 +18,26 @@ async function http(path, { method = "GET", body, raw, timeout = 30000 } = {}) {
       body: body ? JSON.stringify(body) : undefined });
   } catch { throw new ApiError(0, "API unreachable", true); } finally { clearTimeout(t); }
   if (!res.ok) {
-    let detail = res.statusText; try { const j = await res.json(); detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch { /* not json */ }
-    throw new ApiError(res.status, detail, res.status >= 502 && res.status <= 504);
+    let detail;
+    try { detail = (await res.json()).detail; } catch { /* proxy error */ }
+    const validation = Array.isArray(detail) ? detail[0] : null;
+    const message = typeof detail === "string" ? detail : detail?.message || validation?.msg || res.statusText;
+    const error = new ApiError(res.status, message, res.status >= 502 && res.status <= 504);
+    error.field = detail?.field || validation?.loc?.at(-1);
+    throw error;
   }
   return raw ? res : res.json();
+}
+
+// Never swap trained predictions for demo heuristics on a failed request.
+export async function quickScore(kind, values, save = false) {
+  try {
+    return await http("/quick/" + kind, { method: "POST", body: { ...values, save } });
+  } catch (e) {
+    if (e.status === 401) logout();
+    if (e.network) throw new Error("The model service is unavailable. Check the API or open the local launcher.");
+    throw e;
+  }
 }
 
 async function call(path, opts, fallback) {
@@ -29,7 +45,7 @@ async function call(path, opts, fallback) {
   try { return await http(path, opts); }
   catch (e) {
     if (e.status === 401) { logout(); throw e; }
-    if (e.network) { set({ mode: "demo" }); return fallback(); }
+    if (e.network) throw new Error("Connection lost. Check the API and try again.");
     throw e;
   }
 }

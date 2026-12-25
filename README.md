@@ -1,94 +1,127 @@
-# FinGuard: Explainable AI for Fraud Detection and Credit Scoring
+# FinGuard
 
-Monorepo: `ml/` (training, evaluation, fairness, XAI tests) · `backend/` (FastAPI + SQLAlchemy) · `frontend/` (React + Vite).
-Trained artifacts are already in `ml/artifacts/`, so you can run the app without retraining.
+Review a past transaction or estimate a credit score using the two trained XGBoost models included in this project.
 
-## 1. Run it (3 terminals)
+## Start here
 
-```bash
-# one-time: Python deps (3.10+)
-python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r backend/requirements.txt
+**Open FinGuard.html in Chrome, Edge, Firefox or Safari.** If you received a ZIP file, extract it first. Use a browser with JavaScript enabled. All calculations in this edition run on your computer. No login, dataset, package installation, internet access or training run is required.
 
-# Terminal 1 - API  (SQLite by default; creates backend/finguard.db and demo users)
-cd backend
-python seed_demo.py                 # optional: 60 sample predictions for the dashboard
-uvicorn app.main:app --reload --port 8000        # docs at http://localhost:8000/docs
+1. Pick **Fraud detection** or **Credit scoring**. A labelled example appears first.
+2. Select **Clear** before entering a new case. Editing an example retains its other fields, including its optional details.
+3. Enter the main fields, check the displayed assumptions and open the optional section to change them. Use consistent units throughout. The models do no currency conversion.
+4. Submit the form to see a risk band and three influential factors. Expand **See inputs and thresholds** to check how FinGuard arrived at the result.
+5. **Save to history** keeps a check in the current tab until you reload or leave the page. Click **History** to revisit a saved case. Unsaved changes clear the previous estimate.
 
-# Terminal 2 - frontend
-cd frontend && npm install && npm run dev        # http://localhost:5173
-```
-For local development, sign in with **analyst / analyst123** (or admin / admin123). These are development-only credentials; do not use them in a deployed environment. If the API is not running the UI switches to a clearly labelled **demo mode**.
+Use fictional or de-identified examples. FinGuard is a research project. A score cannot verify a payment, approve a loan or replace a credit bureau report.
 
-### PostgreSQL instead of SQLite
-```bash
-# Local development database; its port is bound to localhost.
-docker compose up -d db
-export DATABASE_URL=postgresql+asyncpg://finguard:finguard@localhost:5432/finguard   # Windows: set DATABASE_URL=...
-uvicorn app.main:app --port 8000      # tables are created automatically; backend/db/schema.sql is the same DDL
-```
-For production, set `FINGUARD_ENV=production`, a random `FINGUARD_SECRET` of at least 32 characters, and unique `FINGUARD_ANALYST_PASSWORD` and `FINGUARD_ADMIN_PASSWORD` values of at least 12 characters each. The API refuses to start if any are missing or too short. On startup, it replaces the seeded demo passwords if they are still in use. Set `FINGUARD_CORS` to the deployed frontend origin. `FINGUARD_TOKEN_MINUTES` is optional.
+## Inputs and results
 
-## 2. Retrain the models
-```bash
-# credit: ml/data/raw/cs-training.csv is already present if you copied it
-# fraud : put PaySim's paysim.csv in ml/data/raw/   (Kaggle: "Synthetic Financial Datasets For Fraud Detection";
-#         if you downloaded archive.zip, unzip it there)
-python -m ml.train_all          # credit -> fraud -> SHAP/LIME evaluation (~2 min on 1 CPU, ~3 GB RAM)
-# or individually: python -m ml.train_credit | ml.train_fraud | ml.evaluate_xai
-python backend/test_api.py      # end-to-end API smoke test
-```
-Run from the repo root so pickles resolve as `ml.*`. After retraining, refresh the offline snapshot used by demo mode
-(`frontend/src/lib/snapshot.json`) by re-running the small export snippet in `ml/README_snapshot.txt`, or just leave it.
+| Check | Main inputs | Optional information | Result |
+|---|---|---|---|
+| Fraud detection | Transaction type, amount, sender balance before, observed balance changes | Recipient balance before, transaction hour, actual closing balances | Estimated fraud risk from 0% to 100%. Higher means more warning signs. |
+| Credit scoring | Monthly income, monthly debt payments, percentage of credit limit used | Age, credit accounts, property loans, dependents, payment history | Internal scale of 300–850. A higher score indicates lower estimated risk of falling at least 90 days behind within two years. |
 
-## 3. Method (what was built, and how leakage is avoided)
-| Step | Fraud (PaySim) | Credit (Give Me Some Credit) |
+### Fraud detection
+
+Choose a transfer or a cash withdrawal. Only use a recorded transaction. The model relies heavily on the balances **after** the event. It cannot assess a proposed payment in advance. PaySim is simulated data, and its ledger patterns can make fraud unusually easy to identify. The displayed estimates are unverified for real accounts.
+
+| What happened | Sender balance after | Recipient balance after |
 |---|---|---|
-| Rows | `TRANSFER` + `CASH_OUT` only (2,770,409; 0.30% fraud) | age > 18 (149,999) |
-| Dropped | `nameOrig`, `nameDest`, `isFlaggedFraud` (never read) | `Unnamed: 0` |
-| Features | `hour_of_day = step % 24`, type flag, balance deltas, amount÷balance, ledger-mismatch errors | codes ≥ 20 → NaN (3 delinquency cols), utilisation clipped at 2.0, debt ratio capped at **train** p99, median imputation fit on **train** only |
-| Split | stratified 60/20/20. Legit rows undersampled to 200k **only inside train**; val/test keep the real 0.30% rate | stratified 60/20/20, `scale_pos_weight` for imbalance |
-| Models | Logistic Regression (scaled), Random Forest, XGBoost | same |
-| Tuning | Platt calibration + F1-optimal threshold chosen on validation (never 0.5); review/block bands for fraud, approve/decline for credit | same |
+| Sender paid and recipient received | Starting balance minus amount | Starting balance plus amount |
+| Neither balance changed | Unchanged | Unchanged |
+| Only the sender was debited | Starting balance minus amount | Unchanged |
+| Enter actual closing balances | Enter the recorded value | Enter the recorded value |
 
-## 4. Results (held-out test set, tuned thresholds)
-**Fraud** (554,082 test rows at the realistic base rate)
-| Model | ROC-AUC | PR-AUC | Precision | Recall | F1 | KS | Gini |
-|---|---|---|---|---|---|---|---|
-| Logistic Regression | 0.9989 | 0.9922 | 0.979 | 0.970 | 0.974 | 0.993 | 0.998 |
-| Random Forest | 0.9991 | 0.9982 | 1.000 | 0.996 | 0.998 | 0.998 | 0.998 |
-| **XGBoost** (deployed) | 0.9985 | 0.9980 | 0.992 | 0.996 | 0.994 | 0.998 | 0.997 |
+The default recipient starting balance is zero and the default time is noon. Enter the actual values whenever possible. Use actual balances for partial payments, fees and other adjustments. The model was trained on PaySim monetary units. A change in currency or scale can affect the result.
 
-**Credit**
-| Model | ROC-AUC | PR-AUC | Precision | Recall | F1 | KS | Gini |
-|---|---|---|---|---|---|---|---|
-| Logistic Regression | 0.8573 | 0.3763 | 0.384 | 0.490 | 0.430 | 0.559 | 0.715 |
-| Random Forest | 0.8613 | 0.3659 | 0.380 | 0.496 | 0.430 | 0.566 | 0.723 |
-| **XGBoost** (deployed) | 0.8620 | 0.3846 | 0.392 | 0.483 | 0.433 | 0.572 | 0.724 |
+### Credit scoring
 
-**Explanation quality** (120 held-out cases each; removing the top-3 features by each ranking)
-| | SHAP–LIME Spearman | Top-3 overlap | Sign agreement | Prob. drop: SHAP / LIME / random |
-|---|---|---|---|---|
-| Fraud | 0.08 | 33% | 69% | 0.50 / 0.13 / 0.10 |
-| Credit | 0.51 | 51% | 93% | 0.25 / 0.23 / 0.08 |
+Enter income above zero, monthly payments of zero or more, and credit use as a percentage up to 200. If you used 2,000 of a 10,000 limit, enter **20**. FinGuard calculates the debt ratio. For example, payments of 2,100 and income of 4,200 yield 50%.
 
-**Age fairness (credit, decline threshold 21.4%)**: the 18–29 group is flagged far more often than older groups
-(demographic-parity gap 13.4 pts, equal-opportunity gap 18.8 pts, disparate-impact ratio 0.17, below the 0.8 rule of thumb).
-Part of this is a real base-rate difference, but it is a finding to discuss, and the main reason age should be reviewed as a feature.
+Blank profile fields use training medians. The supplied model uses age 52, eight open accounts, **one property loan**, zero dependents and zero late payments in each of the three ranges. Enter zero explicitly when appropriate. Enter the number of late payments in each range over the last two years. The result can change materially when the assumptions change. The training dataset reflects a particular population and income scale. No local bureau calibration is included.
 
-## 5. Honest limitations (say these first in a review)
-- **PaySim is synthetic.** Fraud is a balance-emptying pattern and the engineered ledger-mismatch features expose it directly, so ~0.998 AUC is optimistic. Real fraud scores much lower.
-- **LIME is unstable on fraud**: heavy-tailed money values make its perturbations poor (Spearman 0.08). SHAP is clearly more faithful than random on both tasks; LIME is only a second opinion.
-- SHAP values are in log-odds of the *raw* model. The displayed probability is Platt-calibrated, so the two differ by a monotonic mapping.
-- Counterfactuals use a transparent grid search over actionable features (utilisation, debt ratio, income, open lines), not DiCE. They show model sensitivity, not guaranteed real-world outcomes.
-- SHAP/LIME explain the model, not causal reality. Decision support only; the JWT fallback secret and demo passwords are for local development only. Production requires explicit secrets and passwords.
-- Demo mode (API offline) uses simplified stand-in scorers. Its metrics tables are real, its predictions are not.
+### Reading the result
 
-## 6. API
-`POST /auth/login` · `GET /auth/me` · `POST /predict/fraud` · `POST /predict/credit` · `POST /explanation` (`{prediction_id}` or `{kind, inputs}`) ·
-`GET /explanation/global/{kind}` · `GET /history` (`kind, decision, q, date_from, date_to, limit, offset`) · `GET /history/export.csv` · `GET /history/stats` ·
-`GET /history/{id}` · `GET /audit` · `GET /models/{kind}` · `GET /health`.
+The gauge uses the saved thresholds for each task. The business labels in the API are research categories. FinGuard does not initiate transactions or determine eligibility. The three factors describe the strongest changes in the raw model output relative to its baseline. The displayed probability is calibrated separately. These contributions do not prove cause. The original age-group evaluation found differences in credit outcomes. Use this project for study and controlled demonstrations only.
 
-## License
+## Run the Python backend locally
 
-The project code is licensed under the MIT License; see `LICENSE`. Bundled model artifacts may be subject to terms of the datasets used to train them. Check those dataset terms before redistributing the artifacts.
+Windows users can double-click **Start-FinGuard.cmd** with Python 3.10 or newer installed. Keep the console open. On any platform, run the following command in the extracted project folder.
+
+```sh
+python start.py
+```
+
+The launcher selects a free loopback port and opens the browser. Use Ctrl+C to stop. The Python standard library is sufficient. To choose a port and keep the browser closed, run `python start.py --no-browser --port 8781`.
+
+The local backend accepts JSON at `POST /quick/fraud` and `POST /quick/credit`. It does not store requests or run training. Check readiness at `GET /health`. The example requests below use the same fields as the interface.
+
+```json
+{"type":"TRANSFER","amount":95064,"oldbalanceOrg":95064,"posting":"unchanged","hour_of_day":2}
+```
+
+```json
+{"income":4200,"payments":2100,"used_percent":62}
+```
+
+The separate authenticated FastAPI service accepts the same requests with an optional `save` flag. The default is false. Only the authenticated service supports saving to a database. The local server accepts neither a `save` flag nor a login.
+
+## Analyst workspace
+
+The React and FastAPI workspace adds persistent history, CSV export, the detailed forms, dashboard, SHAP and LIME comparisons, and credit scenarios. The original trained bundles and the training code remain in `ml/`. Only load trusted joblib files. Full-stack dependencies are listed in `backend/requirements.txt` and `frontend/package-lock.json`.
+
+In a virtual Python environment, run the API from the project root.
+
+```sh
+python -m pip install -r backend/requirements.txt
+cd backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal from the project root, start the interface.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [the web app](http://localhost:5173). For a fresh local development database, sign in with `analyst` and `analyst123`. A second development account uses `admin` and `admin123`. Analysts see their own saved checks. Administrators can view all checks. The detailed forms automatically save their submissions. The simple forms save only on request. Save a simple result to enable the detailed explanation. The API reference is at [FastAPI docs](http://127.0.0.1:8000/docs).
+
+When the API is unavailable at startup, the simple interface runs the exported trees locally. Its temporary history ends on navigation or reload. The separate **Demo dashboard** uses simulated historical data and legacy demonstration scores. It is explicitly labelled. A failed request to a connected model service displays an error.
+
+The development API defaults to SQLite. PostgreSQL can be used by starting `docker compose up -d db` at the root and setting `DATABASE_URL` to the appropriate async PostgreSQL connection string. Keep demo services local. For an isolated deployment set `FINGUARD_ENV=production`, `FINGUARD_SECRET`, `FINGUARD_ANALYST_PASSWORD`, `FINGUARD_ADMIN_PASSWORD`, `FINGUARD_CORS`, `DATABASE_URL` and the frontend build variable `VITE_API_URL`. Use a fresh database. Use a random secret of at least 32 characters and separate passwords of at least 12 characters each. In production, startup rotates the seeded demo passwords if still in use. Other existing passwords require explicit rotation. Any deployment needs its own access, privacy and model validation review.
+
+## Tests and model maintenance
+
+From the project root, run the local checks with Python. The optional second test uses Node 18 or later.
+
+```sh
+python -m unittest discover -s tests -v
+node tests/test_offline.mjs
+```
+
+The optional authenticated integration test uses the full Python dependencies and a temporary SQLite database. Run `python backend/test_api.py` with development settings.
+
+The two portable models contain the numerical trees and calibration parameters from the original XGBoost bundles. The launcher checks that their original bundle digests match. Both local implementations calculate path-dependent Shapley contributions from the trees. The exported evaluator supports the supplied binary classifiers with numeric splits and maximum tree depth five.
+
+To rebuild the offline HTML and React fallback after interface edits, run `python build_offline.py`. The Python interface serves the source files in `frontend/src/quick/` directly. If you deliberately retrain, provide `ml/data/raw/cs-training.csv` and `ml/data/raw/paysim.csv` separately, refresh any cached fraud features if the raw data changes, and run these commands with the ML dependencies installed.
+
+```sh
+python -m ml.train_all
+python -m ml.export_portable
+python build_offline.py
+```
+
+Review any changed default values in `frontend/src/quick/quick.js` against the new credit metrics before building. Refresh the reference cases, model version, tests and any legacy demo snapshots after retraining.
+
+## Recorded performance
+
+The saved XGBoost reports in `ml/artifacts/` contain the following original held-out metrics. These values describe the original dataset evaluation with full features. Performance with optional fields left blank has not been measured separately.
+
+| Task | ROC-AUC | PR-AUC | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|
+| PaySim fraud | 0.9985 | 0.9980 | 0.9915 | 0.9963 | 0.9939 |
+| Give Me Some Credit | 0.8620 | 0.3846 | 0.3920 | 0.4833 | 0.4329 |
+
+The artifact folders retain the baseline model comparisons, thresholds, explanation evaluation, and credit fairness report. Model replay tests check numerical consistency. They do not establish real-world accuracy.
