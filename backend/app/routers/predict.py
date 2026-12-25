@@ -18,7 +18,7 @@ async def _persist(s: AsyncSession, user: User, request: Request, res: dict, inp
     s.add(row)
     await s.flush()
     s.add(Explanation(prediction_id=row.id, method="shap", payload={
-        "base_value": res["base_value"], "contributions": res["contributions"], "narrative": res["narrative"],
+        "input_sources": res.get("input_sources", {}), "base_value": res["base_value"], "contributions": res["contributions"], "narrative": res["narrative"],
         "reason_codes": res.get("reason_codes"), "features": res["features"], "thresholds": res["thresholds"]}))
     await audit(s, user, f"predict_{res['kind']}", request, "prediction", row.id, {"decision": res["decision"], "p": round(res["probability"], 5)})
     await s.commit()

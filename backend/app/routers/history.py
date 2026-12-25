@@ -21,7 +21,12 @@ def _row(p: Prediction) -> dict:
             "score": p.score, "threshold": p.threshold, "model_version": p.model_version}
 
 
-def _filters(q, kind, decision, search, date_from, date_to):
+def _scope(q,user):
+    return q if user.role == "admin" else q.where(Prediction.user_id == user.id)
+
+
+def _filters(q, user, kind, decision, search, date_from, date_to):
+    q = _scope(q,user)
     if kind: q = q.where(Prediction.kind == kind)
     if decision: q = q.where(Prediction.decision == decision.upper())
     if search:
@@ -38,8 +43,8 @@ async def list_history(kind: str | None = None, decision: str | None = None, q: 
                        date_from: datetime | None = None, date_to: datetime | None = None,
                        limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0),
                        user: User = Depends(current_user), s: AsyncSession = Depends(get_session)):
-    base = _filters(select(Prediction), kind, decision, q, date_from, date_to)
-    total = (await s.execute(_filters(select(func.count(Prediction.id)), kind, decision, q, date_from, date_to))).scalar_one()
+    base = _filters(select(Prediction), user, kind, decision, q, date_from, date_to)
+    total = (await s.execute(_filters(select(func.count(Prediction.id)), user, kind, decision, q, date_from, date_to))).scalar_one()
     rows = (await s.execute(base.order_by(Prediction.created_at.desc(), Prediction.id.desc()).limit(limit).offset(offset))).scalars().all()
     return {"total": total, "items": [_row(r) for r in rows]}
 
@@ -48,7 +53,7 @@ async def list_history(kind: str | None = None, decision: str | None = None, q: 
 async def export_csv(request: Request, kind: str | None = None, decision: str | None = None, q: str | None = None,
                      date_from: datetime | None = None, date_to: datetime | None = None,
                      user: User = Depends(current_user), s: AsyncSession = Depends(get_session)):
-    rows = (await s.execute(_filters(select(Prediction), kind, decision, q, date_from, date_to)
+    rows = (await s.execute(_filters(select(Prediction), user, kind, decision, q, date_from, date_to)
                             .order_by(Prediction.created_at.desc()).limit(50_000))).scalars().all()
     buf = io.StringIO(); w = csv.writer(buf)
     keys = sorted({k for r in rows for k in r.inputs})
@@ -63,13 +68,15 @@ async def export_csv(request: Request, kind: str | None = None, decision: str | 
 
 
 @router.get("/history/stats")
-async def stats(days: int = 14, user: User = Depends(current_user), s: AsyncSession = Depends(get_session)):
-    total = (await s.execute(select(func.count(Prediction.id)))).scalar_one()
-    by_kind = dict((await s.execute(select(Prediction.kind, func.count()).group_by(Prediction.kind))).all())
-    by_dec = dict((await s.execute(select(Prediction.decision, func.count()).group_by(Prediction.decision))).all())
-    avg_score = (await s.execute(select(func.avg(Prediction.score)).where(Prediction.kind == "credit"))).scalar()
+async def stats(days: int = Query(14, ge=1, le=366), user: User = Depends(current_user), s: AsyncSession = Depends(get_session)):
+    def query(*columns):
+        return _scope(select(*columns),user)
+    total = (await s.execute(query(func.count(Prediction.id)))).scalar_one()
+    by_kind = dict((await s.execute(query(Prediction.kind, func.count()).group_by(Prediction.kind))).all())
+    by_dec = dict((await s.execute(query(Prediction.decision, func.count()).group_by(Prediction.decision))).all())
+    avg_score = (await s.execute(query(func.avg(Prediction.score)).where(Prediction.kind == "credit"))).scalar()
     since = datetime.now(timezone.utc) - timedelta(days=days)
-    rows = (await s.execute(select(Prediction.created_at, Prediction.kind, Prediction.decision).where(Prediction.created_at >= since))).all()
+    rows = (await s.execute(query(Prediction.created_at, Prediction.kind, Prediction.decision).where(Prediction.created_at >= since))).all()
     trend: dict = defaultdict(lambda: {"fraud": 0, "credit": 0, "flagged": 0})
     for ts, k, d in rows:
         day = ts.date().isoformat(); trend[day][k] += 1; trend[day]["flagged"] += d in FLAGGED
@@ -89,7 +96,7 @@ async def stats(days: int = 14, user: User = Depends(current_user), s: AsyncSess
 @router.get("/history/{pid}")
 async def detail(pid: int, user: User = Depends(current_user), s: AsyncSession = Depends(get_session)):
     p = await s.get(Prediction, pid)
-    if not p:
+    if not p or (user.role != "admin" and p.user_id != user.id):
         raise HTTPException(404, "Prediction not found")
     ex = (await s.execute(select(Explanation).where(Explanation.prediction_id == pid))).scalars().all()
     audits = (await s.execute(select(AuditLog).where(AuditLog.entity == "prediction", AuditLog.entity_id == pid)
@@ -102,6 +109,7 @@ async def detail(pid: int, user: User = Depends(current_user), s: AsyncSession =
 async def audit_log(limit: int = Query(100, ge=1, le=500), action: str | None = None,
                     user: User = Depends(current_user), s: AsyncSession = Depends(get_session)):
     q = select(AuditLog).order_by(AuditLog.ts.desc()).limit(limit)
+    if user.role != "admin": q = q.where(AuditLog.user_id == user.id)
     if action: q = q.where(AuditLog.action == action)
     rows = (await s.execute(q)).scalars().all()
     return [{"id": a.id, "ts": a.ts.isoformat(), "user": a.username, "action": a.action, "entity": a.entity,

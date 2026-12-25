@@ -2,7 +2,7 @@ import { useState } from "react";
 import { login } from "../lib/api";
 
 export default function Login() {
-  const [u, setU] = useState("analyst"), [p, setP] = useState("analyst123"), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const [u, setU] = useState("analyst"), [p, setP] = useState(import.meta.env.DEV ? "analyst123" : ""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function go(e) { e.preventDefault(); setBusy(true); setErr(""); try { await login(u, p); } catch (x) { setErr(x.message); } finally { setBusy(false); } }
   return (
     <div className="login"><form className="card card-b stack" onSubmit={go}>
@@ -11,6 +11,6 @@ export default function Login() {
       <div className="field"><label htmlFor="p">Password</label><input id="p" type="password" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" /></div>
       {err && <div className="banner err" role="alert">{err}</div>}
       <button className="btn primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-      <p className="faint" style={{ fontSize: 12.5 }}>Demo accounts: analyst / analyst123 and admin / admin123.</p>
+      {import.meta.env.DEV && <p className="faint" style={{ fontSize: 12.5 }}>Local demo account · analyst / analyst123</p>}
     </form></div>);
 }

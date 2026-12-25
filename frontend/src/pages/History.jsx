@@ -19,7 +19,7 @@ function Detail({ id, onClose }) {
         {shap?.narrative && <div className="narrative">{shap.narrative}</div>}
         {shap?.reason_codes?.length > 0 && <div><h3 style={{ marginBottom: 8 }}>Reason codes</h3><ul className="reasons">{shap.reason_codes.map((r) => <li key={r.feature}><span className="n">{r.rank}</span><span>{r.label}</span></li>)}</ul></div>}
         {shap && <div><h3>SHAP contributions</h3><ContribBars items={shap.contributions} field="shap" top={8} /></div>}
-        <div><h3 style={{ marginBottom: 8 }}>Inputs</h3><div className="kv">{Object.entries(x.inputs).map(([k, v]) => [<span key={k}>{k}</span>, <span key={k + "v"} className="num">{typeof v === "number" ? featureValue(k, v) : String(v ?? "—")}</span>])}</div></div>
+        <div><h3 style={{ marginBottom: 8 }}>Inputs</h3><div className="kv">{Object.entries(x.inputs).map(([k, v]) => [<span key={k}>{k}{shap?.input_sources?.[k] && <small> · {shap.input_sources[k]}</small>}</span>, <span key={k + "v"} className="num">{typeof v === "number" ? featureValue(k, v) : String(v ?? "—")}</span>])}</div></div>
         {x.explanations?.lime && <p className="muted">LIME and agreement metrics were computed for this case and are stored in the audit record.</p>}
         <div><h3 style={{ marginBottom: 8 }}>Audit trail</h3><div className="kv">{x.audit.map((a, i) => [<span key={i}>{a.action} · {a.user}</span>, <span key={i + "t"}>{when(a.ts)}</span>])}</div></div>
       </>)}

@@ -14,7 +14,7 @@ export default function Fraud({ nav }) {
   const [preset, setPreset] = useState("suspicious");
   const [res, setRes] = useState(null), [expl, setExpl] = useState(null), [busy, setBusy] = useState(false), [loadingExpl, setLE] = useState(false), [err, setErr] = useState("");
   const [thr, setThr] = useState(null);
-  const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setPreset(""); };
+  const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setPreset(""); setRes(null); setExpl(null); setErr(""); };
 
   const derived = useMemo(() => {
     const p = toPayload(form), ratio = p.amount / (p.oldbalanceOrg + 1), err1 = p.oldbalanceOrg - p.amount - p.newbalanceOrig, err2 = p.oldbalanceDest + p.amount - p.newbalanceDest;
@@ -40,14 +40,14 @@ export default function Fraud({ nav }) {
 
   return (
     <div className="page">
-      <div className="page-h"><h1>Fraud detection</h1><p>Score a TRANSFER or CASH_OUT transaction. The model returns a fraud probability and shows which balance and timing signals drove it.</p></div>
+      <div className="page-h"><h1>Detailed fraud check</h1><p>Enter the recorded balances before and after the transaction. This detailed check saves its result to history.</p></div>
       <div className="split">
         <Card title="Transaction">
-          <form className="stack" onSubmit={submit}>
+          <form className="stack" onSubmit={submit}><fieldset disabled={busy || loadingExpl} className="stack" style={{padding:0,margin:0,border:0,minWidth:0}}>
             <div className="chips" role="group" aria-label="Quick-fill presets">
               {FRAUD_PRESETS.map((p) => (
                 <button type="button" key={p.id} className="chip" style={preset === p.id ? { borderColor: "var(--accent)", background: "var(--accent-soft)" } : null}
-                  onClick={() => { setForm({ ...p.values }); setPreset(p.id); }}><b>{p.label}</b><span>{p.hint}</span></button>))}
+                  onClick={() => { setForm({ ...p.values }); setPreset(p.id); setRes(null); setExpl(null); setErr(''); }}><b>{p.label}</b><span>{p.hint}</span></button>))}
             </div>
             <div className="form-grid">
               <Field label="Type"><select value={form.type} onChange={set("type")}><option>TRANSFER</option><option>CASH_OUT</option></select></Field>
@@ -63,13 +63,13 @@ export default function Fraud({ nav }) {
               <span>Sender ledger mismatch <b>{money(derived.err1)}</b></span><span>Recipient ledger mismatch <b>{money(derived.err2)}</b></span>
             </div>
             {err && <div className="banner err" role="alert">{err}</div>}
-            <button className="btn primary" disabled={busy}>{busy ? "Scoring…" : "Score transaction"}</button>
-          </form>
+            <button className="btn primary" disabled={busy}>{busy ? "Scoring…" : "Score and save transaction"}</button>
+          </fieldset></form>
         </Card>
 
         <div className="stack">
           {!res ? (
-            <Card><div className="empty"><b style={{ color: "var(--text)" }}>No transaction scored yet</b><p>Pick a preset on the left, then choose Score transaction. Each result is saved to history automatically.</p></div></Card>
+            <Card><div className="empty"><b style={{ color: "var(--text)" }}>No transaction scored yet</b><p>Pick a preset on the left, then choose Score and save transaction. Each result is saved to history automatically.</p></div></Card>
           ) : (<>
             <Card>
               <div className="grid-2" style={{ alignItems: "center" }}>

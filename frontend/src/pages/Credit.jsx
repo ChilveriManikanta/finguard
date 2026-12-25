@@ -20,7 +20,7 @@ export default function Credit({ nav }) {
   const [res, setRes] = useState(null), [expl, setExpl] = useState(null), [busy, setBusy] = useState(false), [loadingExpl, setLE] = useState(false), [err, setErr] = useState("");
   const [wi, setWi] = useState(null), [wiRes, setWiRes] = useState(null);
   const base = useRef(null);
-  const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setPreset(""); };
+  const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setPreset(""); setRes(null); setExpl(null); setErr(""); };
 
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr(""); setExpl(null); setWiRes(null);
@@ -41,22 +41,22 @@ export default function Credit({ nav }) {
 
   return (
     <div className="page">
-      <div className="page-h"><h1>Credit scoring</h1><p>Estimate an applicant’s chance of serious delinquency (90+ days late) within two years, with reason codes and the smallest realistic changes that would improve the outcome.</p></div>
+      <div className="page-h"><h1>Detailed credit check</h1><p>Enter the full profile to explore a two-year estimate and try different scenarios. This detailed check saves its result to history.</p></div>
       <div className="split">
         <Card title="Applicant">
-          <form className="stack" onSubmit={submit}>
+          <form className="stack" onSubmit={submit}><fieldset disabled={busy || loadingExpl} className="stack" style={{padding:0,margin:0,border:0,minWidth:0}}>
             <div className="chips">{CREDIT_PRESETS.map((p) => (
               <button type="button" key={p.id} className="chip" style={preset === p.id ? { borderColor: "var(--accent)", background: "var(--accent-soft)" } : null}
-                onClick={() => { setForm({ ...p.values }); setPreset(p.id); }}><b>{p.label}</b><span>{p.hint}</span></button>))}</div>
+                onClick={() => { setForm({ ...p.values }); setPreset(p.id); setRes(null); setExpl(null); setErr(''); }}><b>{p.label}</b><span>{p.hint}</span></button>))}</div>
             <div className="form-grid">{CREDIT_FIELDS.map((f) => (
               <Field key={f.k} label={f.label} hint={f.hint}><input type="number" min={f.min} step={f.step} required={!f.optional} value={form[f.k] ?? ""} onChange={set(f.k)} /></Field>))}</div>
             {err && <div className="banner err" role="alert">{err}</div>}
-            <button className="btn primary" disabled={busy}>{busy ? "Scoring…" : "Score applicant"}</button>
-          </form>
+            <button className="btn primary" disabled={busy}>{busy ? "Scoring…" : "Score and save applicant"}</button>
+          </fieldset></form>
         </Card>
 
         <div className="stack">
-          {!res ? <Card><div className="empty"><b style={{ color: "var(--text)" }}>No applicant scored yet</b><p>Choose a sample profile, then Score applicant. You will get a score, reason codes and what-if options.</p></div></Card> : (<>
+          {!res ? <Card><div className="empty"><b style={{ color: "var(--text)" }}>No applicant scored yet</b><p>Choose a sample profile, then Score and save applicant. You will get a score, reason codes and what-if options.</p></div></Card> : (<>
             <Card>
               <div className="grid-2" style={{ alignItems: "center" }}>
                 <div className="stack" style={{ justifyItems: "start" }}>
